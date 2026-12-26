@@ -19,7 +19,8 @@ export default defineConfig(() => ({
 				{ browser: 'chromium' }
 			],
 			ui: false,
-			headless: true
+			headless: true,
+			screenshotFailures: false
 		},
 		open: false
 	}
