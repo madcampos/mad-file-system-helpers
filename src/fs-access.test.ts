@@ -267,6 +267,22 @@ describe('saveHandle', () => {
 		await expect(saveHandle('test-id', {} as FileSystemHandle)).rejects.toThrow('Failed to open IndexedDB');
 	});
 
+	test('When IndexedDB open fails without an error, then it should throw a fallback error', async () => {
+		vi.stubGlobal('indexedDB', {
+			open: vi.fn().mockReturnValue({
+				addEventListener: vi.fn((evt: string, callback: (...args: unknown[]) => unknown) => {
+					if (evt === 'error') {
+						callback();
+					}
+				}),
+				error: null
+			})
+		});
+
+		// oxlint-disable-next-line typescript/consistent-type-assertions, typescript/no-unsafe-type-assertion
+		await expect(saveHandle('test-id', {} as FileSystemHandle)).rejects.toThrow('Failed to open IndexedDB');
+	});
+
 	test('When IndexedDB put fails, then it should throw an error', async () => {
 		const mockIDB = {
 			transaction: vi.fn().mockReturnValue({
@@ -278,6 +294,40 @@ describe('saveHandle', () => {
 							}
 						}),
 						error: new Error('Failed to save handle on IndexedDB')
+					})
+				})
+			}),
+			objectStoreNames: {
+				contains: vi.fn().mockReturnValue(true)
+			}
+		};
+
+		vi.stubGlobal('indexedDB', {
+			open: vi.fn().mockReturnValue({
+				addEventListener: vi.fn((evt: string, callback: (...args: unknown[]) => unknown) => {
+					if (evt === 'success') {
+						callback({ target: { result: mockIDB } });
+					}
+				}),
+				result: mockIDB
+			})
+		});
+
+		// oxlint-disable-next-line typescript/consistent-type-assertions, typescript/no-unsafe-type-assertion
+		await expect(saveHandle('test-id', {} as FileSystemHandle)).rejects.toThrow('Failed to save handle on IndexedDB');
+	});
+
+	test('When IndexedDB put fails without an error, then it should throw a fallback error', async () => {
+		const mockIDB = {
+			transaction: vi.fn().mockReturnValue({
+				objectStore: vi.fn().mockReturnValue({
+					put: vi.fn().mockReturnValue({
+						addEventListener: vi.fn((evt: string, callback: (...args: unknown[]) => unknown) => {
+							if (evt === 'error') {
+								callback();
+							}
+						}),
+						error: null
 					})
 				})
 			}),
@@ -336,6 +386,43 @@ describe('saveHandle', () => {
 		await saveHandle('test-id', {} as FileSystemHandle);
 
 		expect(mockIDB.createObjectStore).toHaveBeenCalledWith(IDB_STORE);
+	});
+
+	test('When IndexedDB needs upgrade and the object store exists, then it should not create the object store', async () => {
+		const mockIDB = {
+			createObjectStore: vi.fn(),
+			objectStoreNames: {
+				contains: vi.fn().mockReturnValue(true)
+			},
+			transaction: vi.fn().mockReturnValue({
+				objectStore: vi.fn().mockReturnValue({
+					put: vi.fn().mockReturnValue({
+						addEventListener: vi.fn((evt: string, callback: () => unknown) => {
+							if (evt === 'success') {
+								callback();
+							}
+						}),
+						error: null
+					})
+				})
+			})
+		};
+
+		vi.stubGlobal('indexedDB', {
+			open: vi.fn().mockReturnValue({
+				addEventListener: vi.fn((evt: string, callback: (args: { target: { result: unknown } }) => unknown) => {
+					if (evt === 'upgradeneeded' || evt === 'success') {
+						callback({ target: { result: mockIDB } });
+					}
+				}),
+				result: mockIDB
+			})
+		});
+
+		// oxlint-disable-next-line typescript/consistent-type-assertions, typescript/no-unsafe-type-assertion
+		await saveHandle('test-id', {} as FileSystemHandle);
+
+		expect(mockIDB.createObjectStore).not.toHaveBeenCalled();
 	});
 });
 
@@ -443,6 +530,21 @@ describe('getHandle', () => {
 		await expect(getHandle('test-id')).rejects.toThrow('Failed to open IndexedDB');
 	});
 
+	test('When IndexedDB open fails without an error, then it should throw a fallback error', async () => {
+		vi.stubGlobal('indexedDB', {
+			open: vi.fn().mockReturnValue({
+				addEventListener: vi.fn((evt: string, callback: (...args: unknown[]) => unknown) => {
+					if (evt === 'error') {
+						callback();
+					}
+				}),
+				error: null
+			})
+		});
+
+		await expect(getHandle('test-id')).rejects.toThrow('Failed to open IndexedDB');
+	});
+
 	test('When IndexedDB get fails, then it should throw an error', async () => {
 		const mockIDB = {
 			transaction: vi.fn().mockReturnValue({
@@ -454,6 +556,39 @@ describe('getHandle', () => {
 							}
 						}),
 						error: new Error('Failed to get handle from IndexedDB')
+					})
+				})
+			}),
+			objectStoreNames: {
+				contains: vi.fn().mockReturnValue(true)
+			}
+		};
+
+		vi.stubGlobal('indexedDB', {
+			open: vi.fn().mockReturnValue({
+				addEventListener: vi.fn((evt: string, callback: (...args: unknown[]) => unknown) => {
+					if (evt === 'success') {
+						callback({ target: { result: mockIDB } });
+					}
+				}),
+				result: mockIDB
+			})
+		});
+
+		await expect(getHandle('test-id')).rejects.toThrow('Failed to get handle from IndexedDB');
+	});
+
+	test('When IndexedDB get fails without an error, then it should throw a fallback error', async () => {
+		const mockIDB = {
+			transaction: vi.fn().mockReturnValue({
+				objectStore: vi.fn().mockReturnValue({
+					get: vi.fn().mockReturnValue({
+						addEventListener: vi.fn((evt: string, callback: (...args: unknown[]) => unknown) => {
+							if (evt === 'error') {
+								callback();
+							}
+						}),
+						error: null
 					})
 				})
 			}),
@@ -511,5 +646,42 @@ describe('getHandle', () => {
 		await getHandle('test-id');
 
 		expect(mockIDB.createObjectStore).toHaveBeenCalledWith(IDB_STORE);
+	});
+
+	test('When IndexedDB needs upgrade and the object store exists, then it should not create the object store', async () => {
+		const mockIDB = {
+			createObjectStore: vi.fn(),
+			objectStoreNames: {
+				contains: vi.fn().mockReturnValue(true)
+			},
+			transaction: vi.fn().mockReturnValue({
+				objectStore: vi.fn().mockReturnValue({
+					get: vi.fn().mockReturnValue({
+						addEventListener: vi.fn((evt: string, callback: () => unknown) => {
+							if (evt === 'success') {
+								callback();
+							}
+						}),
+						result: undefined,
+						error: null
+					})
+				})
+			})
+		};
+
+		vi.stubGlobal('indexedDB', {
+			open: vi.fn().mockReturnValue({
+				addEventListener: vi.fn((evt: string, callback: (args: { target: { result: unknown } }) => unknown) => {
+					if (evt === 'upgradeneeded' || evt === 'success') {
+						callback({ target: { result: mockIDB } });
+					}
+				}),
+				result: mockIDB
+			})
+		});
+
+		await getHandle('test-id');
+
+		expect(mockIDB.createObjectStore).not.toHaveBeenCalled();
 	});
 });

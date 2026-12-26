@@ -158,6 +158,17 @@ describe('resolveHandle', () => {
 		expect(name).toBe('');
 	});
 
+	test('When the handle is outside the provided root, then it resolves to the provided root', async () => {
+		const rootDir = await navigator.storage.getDirectory();
+		const customRoot = await getDirHandle('custom', { recursive: true });
+
+		const { parentPath, parentHandle, name } = await resolveHandle(rootDir, { rootDir: customRoot });
+
+		expect(parentPath).toBe('/');
+		expect(parentHandle).toBe(customRoot);
+		expect(name).toBe('');
+	});
+
 	test('When a handle is provided, then the same handle is returned', async () => {
 		const handle = await getDirHandle('foo', { recursive: true });
 		const { handle: returnedHandle } = await resolveHandle(handle);
