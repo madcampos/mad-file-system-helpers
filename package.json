@@ -1,6 +1,6 @@
 {
 	"name": "@mad-c/file-system-helpers",
-	"version": "3.2.0",
+	"version": "3.3.0",
 	"description": "Helper for working with the File System API",
 	"keywords": [
 		"file system",
