@@ -46,13 +46,17 @@
 	],
 	"type": "module",
 	"files": [
-		"dist"
+		"./dist/**/*"
 	],
 	"exports": {
 		".": "./dist/opfs.js",
 		"./path": "./dist/path.js",
 		"./permissions": "./dist/permissions.js",
 		"./access": "./dist/fs-access.js"
+	},
+	"types": "./dist/opfs.d.ts",
+	"publishConfig": {
+		"directory": "./dist"
 	},
 	"scripts": {
 		"typecheck": "tsc --noEmit",
@@ -65,7 +69,9 @@
 		"browsers": "pnpm dlx playwright install chromium",
 		"test": "vitest",
 		"build": "tsc --project tsconfig.build.json",
-		"prepublishOnly": "pnpm run build"
+		"postbuild": "node scripts/build.ts",
+		"prepublish": "pnpm run build",
+		"publish": "pnpm publish --no-git-checks --access public"
 	},
 	"devDependencies": {
 		"@mad-c/config": "^4.5.0",
