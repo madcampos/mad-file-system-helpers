@@ -64,14 +64,12 @@
 		"lint": "pnpm run typecheck && pnpm run lint:js",
 		"format": "dprint fmt",
 		"version": "pnpm version --sign-git-tag --message \"chore: update package version\"",
-		"postversion": "changelog --output \"docs/changelog\" --push --create-release",
+		"changelog": "changelog --output \"docs/changelog\" --push --create-release",
 		"update": "update",
 		"browsers": "pnpm dlx playwright install chromium",
 		"test": "vitest",
-		"build": "tsc --project tsconfig.build.json",
-		"postbuild": "node scripts/build.ts",
-		"prepublish": "pnpm run build",
-		"publish": "pnpm publish --no-git-checks --access public"
+		"build": "tsc --project tsconfig.build.json && node scripts/build.ts",
+		"publish": "pnpm run build && pnpm publish --no-git-checks --access public"
 	},
 	"devDependencies": {
 		"@mad-c/config": "^4.5.0",
