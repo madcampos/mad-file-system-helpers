@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { basename, decodePath, dirname, encodePath, extname, pathToSegments, resolve } from './path';
+import { basename, commonPath, decodePath, dirname, encodePath, extname, pathToSegments, relative, resolve } from './path';
 
 describe('pathToSegments', () => {
 	test('When the path is a single slash, then it returns no segments', () => {
@@ -142,6 +142,81 @@ describe('resolve', () => {
 
 	test('When "./" is provided, then it is handled as a relative path', () => {
 		expect(resolve('/foo', './bar')).toBe('/foo/bar');
+	});
+});
+
+describe('relative', () => {
+	test('When no from path is provided, then it resolves from the root', () => {
+		expect(relative('', '/foo/bar')).toBe('foo/bar');
+	});
+
+	test('When no to path is provided, then it resolves to the root', () => {
+		expect(relative('/foo/bar', '')).toBe('../..');
+	});
+
+	test('When both paths are equal, then it returns "."', () => {
+		expect(relative('/foo/bar', '/foo/bar')).toBe('.');
+	});
+
+	test('When from is a relative path, then it resolves correctly', () => {
+		expect(relative('foo/bar', '/foo/baz')).toBe('../baz');
+	});
+
+	test('When to is a relative path, then it resolves correctly', () => {
+		expect(relative('/foo/bar', 'foo/baz')).toBe('../baz');
+	});
+
+	test('When both paths are relative, then it resolves correctly', () => {
+		expect(relative('foo/bar', 'foo/baz')).toBe('../baz');
+	});
+
+	test('When both paths are relative and do not share a parent, then it resolves correctly', () => {
+		expect(relative('foo/bar', 'baz/qux')).toBe('../../baz/qux');
+	});
+
+	test('When relative from and absolute to paths do not share a parent, then it resolves correctly', () => {
+		expect(relative('foo/bar', '/baz/qux')).toBe('../../baz/qux');
+	});
+
+	test('When absolute from and relative to paths do not share a parent, then it resolves correctly', () => {
+		expect(relative('/foo/bar', 'baz/qux')).toBe('../../baz/qux');
+	});
+
+	test('When both paths are absolute and share a parent, then it resolves correctly', () => {
+		expect(relative('/foo/bar', '/foo/baz')).toBe('../baz');
+	});
+
+	test('When both paths are absolute and do not share a parent, then it resolves correctly', () => {
+		expect(relative('/foo/bar', '/baz/qux')).toBe('../../baz/qux');
+	});
+});
+
+describe('commonPath', () => {
+	test('When no paths are provided, then it returns the root', () => {
+		expect(commonPath()).toBe('/');
+	});
+	test('When an empty string is provided, then it returns the root', () => {
+		expect(commonPath('')).toBe('/');
+	});
+
+	test('When one path is provided, then it returns that path', () => {
+		expect(commonPath('foo/bar')).toBe('foo/bar');
+	});
+
+	test('When some paths share a common parent, then it returns that parent', () => {
+		expect(commonPath('/foo/bar', '/foo/baz', '/foo/quux')).toBe('/foo');
+	});
+
+	test('When some paths do not share a common parent, then it returns the root', () => {
+		expect(commonPath('/foo/bar', '/foo/baz', '/quux/zoot')).toBe('/');
+	});
+
+	test('When multiple paths share a common parent, then it returns that parent', () => {
+		expect(commonPath('/foo/bar', '/foo/baz', '/foo/qux')).toBe('/foo');
+	});
+
+	test('When all paths are equal, then it returns the full path', () => {
+		expect(commonPath('/foo/bar', '/foo/bar', '/foo/bar')).toBe('/foo/bar');
 	});
 });
 

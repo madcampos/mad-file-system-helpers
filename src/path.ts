@@ -110,6 +110,77 @@ export function extname(path: string) {
 	return base.slice(index);
 }
 
+/**
+ * Returns a relative path from `from` to `to`.
+ *
+ * @param from The path to start from
+ * @param to The target path to reach
+ */
+export function relative(from: string, to: string) {
+	const fromResolved = resolve(from);
+	const toResolved = resolve(to);
+
+	const fromSegments = pathToSegments(fromResolved);
+	const toSegments = pathToSegments(toResolved);
+
+	let i = 0;
+	const minSegments = Math.min(fromSegments.length, toSegments.length);
+
+	while (i < minSegments && fromSegments[i] === toSegments[i]) {
+		i += 1;
+	}
+
+	const up = fromSegments.slice(i).map(() => '..');
+	const down = toSegments.slice(i);
+
+	const parts = [...up, ...down];
+
+	if (parts.length === 0) {
+		return '.';
+	}
+
+	return parts.join('/');
+}
+
+/**
+ * Returns the common path shared by all the paths provided.
+ *
+ * **Note**: All paths are resolved before finding the common part.
+ *
+ * @param paths Two or more paths to find the common part.
+ */
+export function commonPath(...paths: string[]) {
+	if (paths.length === 0) {
+		return '/';
+	}
+
+	if (paths.length === 1) {
+		// oxlint-disable-next-line typescript/prefer-nullish-coalescing
+		return paths[0] || '/';
+	}
+
+	const segmentsList = paths.map((path) => pathToSegments(resolve(path)));
+
+	let i = 0;
+	const minSegments = Math.min(...segmentsList.map((segment) => segment.length));
+
+	while (i < minSegments) {
+		const currentSegment = segmentsList[0]?.[i];
+		// oxlint-disable-next-line no-loop-func
+		const isTheSameSegment = segmentsList.every((segment) => segment[i] === currentSegment);
+
+		if (isTheSameSegment) {
+			i += 1;
+		} else {
+			break;
+		}
+	}
+
+	const commonSegments = segmentsList[0]?.slice(0, i) ?? [];
+
+	return resolve(...commonSegments);
+}
+
 const RESTRICTED_NAMES = [
 	'CON',
 	'PRN',
